@@ -1,0 +1,178 @@
+REPORT FOR PART 1
+
+1) Chromosome encoding:
+
+    Each 1x24 vector with entries in radians.
+    Genes are grouped in coxa, femur, tibia for each leg. For up to 8 legs.
+    Joints have respect bounds and mutation preserves the same bounds
+    
+   Why this is reasonable?
+    
+    Real-valued encoding matches joint angles.
+    Enforcing bounds at before and after mutation avoids invalid kinematics.
+    
+   Possible improvements
+    
+    Perhaps grouping leg. Crossover at leg boundaries that respects
+    coxa, femur, tibia to preserve local leg coordination
+
+2) Fitness:
+    
+    Minimised average foot movements in z axis, encouraging lower feet outputs.
+    Left-right symmetry where symmetric poses are rewarded.
+    Stability with the use of convhull, rewarding wide base.
+    Smooth angle transitions penalising large angle differences between adjacent legs.
+    Forward stride by comparing average of the two tripods to reward forward/backward
+    movements.
+
+   Why this is reasonable?
+
+    Overall the fitness function is designed so that forward and lower z axis movements
+    are rewarded, with some simple symmetry and stable gaiting of the legs.
+    Weighting forward movement matches the goal of evolving a forward walking gait.
+    
+   Possible improvements
+
+    Potential deceptive gradients rewards lower feet, but if feet sink too far
+    or penetrate ground. This could produce unrealistic solutions.
+    Forward stride has small constant. Which creates an eventual plateau
+    where the GA can't tell better/worse backwards strides.
+
+3) Genetic operators:
+    
+    Selection: tournament select with randomly picked k=3 individuals and take best.
+    We chose tournament as we found it simple and preserves selection pressure.
+    Best of three seemed effective as any higher values seemed to create less accurate
+    gaiting.
+    
+    Crossover: 24-gene vector with random point.
+    Simple and works for real valued vectors.
+
+    Mutation: Occurs at 10% per gene.
+
+   Why this is reasonable?
+    Gaussian mutation is appropriate for real value genes.
+    Clamping feasible angles.
+
+   Possible improvements
+    Single point crossover might scramble leg coordination.
+    Elitism might avoid lose of good solutions.
+
+4) Algorithm design:
+    
+    Initialisation population generation with bounds.
+    Main loop evaluates fitness for entire population.
+    Track and store best of generation.
+    Create new population with tournament selection, crossover, mutation.
+    Replace population.
+    
+    Tunability: changeable values for each component
+
+5) Perfomance/visualisation:
+    
+    Console logs for real time current generation and best fitness.
+    Real time plots of spider poes. Up to 300 generations.
+    A graph is generated upon completition of GA loop, showing the convergence.
+    Use of two seperate forward_leg_kinematics functions.
+    As genetic algorithm only needs relative fitness, not biological realism.
+    So the forward_leg_kinematics in run_spider_ga.m is simplified 2D computationally cheap.
+    The actual visualisation has 3D forward_leg_kinematics.
+    leading to fast processing and clear visuals of spider plots.
+
+   Why this is reasonable?
+
+    Overall this ensures that at the cost of some realism, perfomance is optimised
+    for faster but clear visualisation of data.
+
+   Possible improvements
+    The visualisation of spider poses while generating is static.
+    Meaning until all spider poses are complete, the spider isn't interactive.
+    Not able to rotate and zoom in the visualisation. Until the last pose.
+
+
+
+
+
+REPORT FOR PART 2
+
+1) Neural Network Architecture:
+
+ Autoender we have an input of :
+
+    Input 24D → FC(64) → FC(32) → FC(10 bottleneck) → FC(32) → FC(64) → Output 24D.
+    Input/output 24D matches spider pose (8 legs×3 joints each).
+    Bottleneck 10D compresses pose information for manifold learning.
+ 
+Why we use this ?
+    
+    Symmetric encoder-decoder is standard for autoencoders.
+    Bottleneck forces network to extract essential poses .
+    24→64→32→10 is progressive compression which will likely give us less information loss.
+
+
+2)
+Activation Functions and Loss Function:
+
+    
+    Loss function: MSE (Mean Squared Error).
+
+Why we use this ?
+
+ReLU solves vanishing gradient problem, give us learning in deep networks.
+    Tanh output matches [-1, 1] data scaling perfectly, prevents unbounded angles.
+   
+
+
+3)  Learning Rate:
+    Learning rate: 0.001 (fixed, no decay).
+    Batch size: 32.
+    Max epochs: 800.
+    
+   Why we use this ?
+
+    Learning rate 0.001 is standard and balances stability and speed.
+ Batch size 32 provides good gradient averaging without several updates.    800 epochs sufficient for convergence 
+  
+    
+4) Backpropagation and Convergence:
+
+    Uses MATLAB trainNetwork() with automatic differentiation.
+    Forward pass is  24D → 64 → 32 → 10 → 32 → 64 → 24D.
+    Backward pass however computes gradients through all layers via chain rule.
+    
+
+   Why we use this?
+
+    MATLAB library handles backprop automatically so no manual implementation needed).
+    ReLU enables gradient flow through deep networks so no vanishing gradients.
+    Identity mapping (input = target) is an easy optimisation problem, converges quickly.
+    Loss visualization confirms convergence in line 71: "Plots", "training-progress".
+    
+   
+
+5) 5) Data Handling & Input/Output Format:
+
+    Input was 300 spider poses from GA. our best_solutions_300x24.mat.
+    Target was same as input to identity mapping, unsupervised learning.
+    Scaling for us is  per-joint min/max normalization to [-1, 1].
+  we Stored pose_min, pose_max saved in spider_autoencoder.mat for generation.
+
+   Why we use this
+
+    GA data pre-validated so all poses are feasible.
+    Per joint scaling gives different joint angle ranges like Coxa, Femur, Tibia.
+    Saving scaling parameters enables correct unscaling during generation.
+    
+  
+
+6) ) Performance Visualisation:
+
+    for Training MATLAB it displays live loss curve (line 71: "Plots", "training-progress").
+   for Generation we have 3D plots of generated poses using plot_spider_pose().m
+    Real-time visualization with 80ms pause between poses for inspection.
+
+   Why this is reasonable?
+
+    Loss curve shows convergence (sanity check).
+    3D rendering confirms poses physically valid (legs attached, proper kinematics).
+    Real-time generation allows manual quality assessment.

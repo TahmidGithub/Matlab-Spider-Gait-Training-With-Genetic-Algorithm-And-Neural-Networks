@@ -1,0 +1,17 @@
+MATLAB is required in order to run both parts of the coursework.
+Either through MATLAB application locally or MATLAB online (web) version.
+MATLAB through a vendor such as appsanywhere might not be able to run specifically part 2.
+
+A addon called deep learning toolbox is required for MATLAB applications running locally. MATLAB online requires no
+addon installations. This is a must for the desktop application of MATLAB, as the files depend on the addon to do part 2.
+
+This addon can be found 
+
+How to run coursework part 1: 
+In order for the GA to initialise, spider pose plotting and graph to start, a singular file run_spider_ga.m needs to run.
+Once the 300 poses are complete, a file best_solutions 300x24.mat will be created and visible to user.
+
+How to run coursework part 2:
+Once the addon is installed. 
+Run train_spider_autoencoder.m file which will use the best_solutions_300x24.mat data to generate spider_autoencoder.mat file.
+Once that file is generated. Running generate_spider_from_autoencoder.m file will plot the spider with the trained data from part 1 GA.
